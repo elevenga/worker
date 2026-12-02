@@ -1,0 +1,121 @@
+name: Zbuduj APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ukladanie plikow
+        run: |
+          mkdir -p app/src/main/java/pl/godziny/pracy app/src/main/assets app/src/main/res/values app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26
+          cp AndroidManifest.xml app/src/main/
+          cp MainActivity.java app/src/main/java/pl/godziny/pracy/
+          cp index.html app/src/main/assets/
+          cp colors.xml app/src/main/res/values/
+          cp ic_fg.xml app/src/main/res/drawable/
+          cp ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/
+          echo "MIIKBgIBAzCCCbAGCSqGSIb3DQEHAaCCCaEEggmdMIIJmTCCBbAGCSqGSIb3DQEHAaCCBaEEggWdMIIFmTCCBZUGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFDaEvarz7NjrbJ+EYsjBNUIzqdBTAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQz7Qyz4HTyVKLpw5O6RnJFgSCBNBopi9lC8m1O0s2PtqKMOry0sxUivaTveoTHipgpEyAAv5tZPlxWLIg5tniX0lEGsVH9OChIowGUyd5NNOrmREcsxs36O0S0mupWLFjXaOm4bH0FSZmFb9HqjTGZphtbQtnX1CeJrN0KGpoAl2oPvborgme8UsGrdlK4e8vd/QlQ8mVfnQVW/IGspV/XKl/uIXnc64/pzbsgwohaAYAQOTUL/xzRaaj4GJZisZ0VcHYRWTYaWZibOUmYyHQVrLbWvwYnNXbOISRqM+g8C/Layfnyr/ZLfmBwhe92+NIduRLOvuuXTlcW6W+eQP7aggCQuh7eby31SdmbBL838U+FbovkBiNQ4nt+fB4C8s9KXFM3MYRMU5pzVIo4zrtCqIkPCZnLCtrMc5wOm/3OAqAl74OpX9KEEYNb8upoVfN0gUharRHParXbA5/IZyKWZs7z/XWzdY054WSGVV5I8KipyaiCu6a288wGDqcwObnIrjmKAf/K/N4UsJ80fIQ6SQN8dQx9QDYk2IECzWUAT2J5IdnCGMV2Rd4GxYYIWkELKjbuUUEG4pdkGAwC1LgrCGv33M6d059upZjc2QuqMo5CU5Ur+lW4KtW12/skbQVbr70TSFwj0LeeMmET8hqMCnuC/JBszFRQMwIBb19dK80envvqSk2iVxeiTYsB3Xt1a8ab9iKtDdAfKNkyDOYhVMsj4LkryEjNaPNv9oV8Sum9B1tbc3NtTU3+QOxApI+sDs6tZ1FFtcF7jYEcm3kDQW73TvYUst0tiTz0qmBTEJaLFmUPVyYs/89lmRJZGSTre7CNIehgIgsQxY/Jf8ofCYTE7nLOhHJvE9DTPu3isN2sxoMlNobWxamw0qjpZeAe9yAcajXQTK6u3sFA72rXShkzx6KdvZNEYWgFRG026mhdJ4MLBsx0KaCJpXZgLpMa9JQDfHEbBWK5ryvxW1IjmJwgGb1a2hEwQJtjXXITkaU91t7wQ5Kf6IJsi6UztLqZ9iszxd0sfa5bkFc1x67Z9IArg6RUldAV1QvtoVCBnZo3raPWMX5SJHIMhunomY342v7MO4AugbaanvyhQ/31F/BVNDJp/atmg7Rzwb8CUnZqPpsQSF90niTGuCuRzIFv441PhaLF5rQK0+SIjNqQhpptTJFCnyII1ZqUa61SbEiwnP8pKKc/aprqitEZgaf8B0xomRIdOySmaS6vKcIXSI+Y8UTGfd57EIADtjpGjNp6GSMqoXtNTfXI99neVLqcQOVNBphSk3WsDYBViUIzX7u/Kb76B/mXmyixGf9Bji64VGAz3DTxD3+rWAi9HZTGCsKCpT3uWHhruNl1Liz2G5blkxtmiQv+LkLNpNXVBm/6zcIyFqmpzGGHSAg7KiXaxwZeTe/d6q602H92mBj1flZjPnMLPKnF6ysGUi7MfngWjgttiVxqrxaHiSxRQD22zCRF7U9XDwwb05PWh5/tq+0PzOP1Fw9GahB62XqCTc3/TxUxRLbVLAGa/FJLoRbVJRGWtPDaTJSCoUUbqZ6TaDKF7hN7TG2kenTBG0C69HCdqUYpoBP+imKDf3tm+4PctGrvdr+WqQ/FkrPpSEM4e7G0782GL8hXw35aLr4/r7ggsaKn7+nIR8InGpdRLERyemoxTFCMB0GCSqGSIb3DQEJFDEQHg4AZwBvAGQAegBpAG4AeTAhBgkqhkiG9w0BCRUxFAQSVGltZSAxNzk2MjEyMzM2ODE0MIID4QYJKoZIhvcNAQcGoIID0jCCA84CAQAwggPHBgkqhkiG9w0BBwEwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFBhn+YdYPQurBbdXVyu4DVKgAMQyAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQFgtZZbWtRGBQobQmc6meJoCCA1C6N+REG2+DAZDhayAKoM2NybRnYrew08K8rqw/x82EA1Sh32092Rn5yv8Cy1CTNzGWeprgvOAmMUsi9TPn7yAVfj/IaLBgziXWywl7tias6dUA6WpnyvfLd8GbPfigy2vHsZrVrt6G/agvuOFHzbZPgJIQvdkwneTnhKQU+vede5EdylqX2IRdNZTXfSI1ILmWC+xkp3bLOhDh01WPARy/ELzh+YjGwnJwz9G9ic2ts6sE/y+qlInvxhE2hM7Ak3gpecv5QNv8X1Ortwa44N7MIoAYpRaEvOgIY8xf43NZ+b37V+POyBkqRZS8oiSMfVf2NMaf8b9ADdu77rcuasYuC84bS9OkWCZWVGOCJWF5lL2DZOpdeRmgbJulJa50sfGztK2dlbVHqhGoC753iKrokVWk9UUuTedS7mBn1GDv/ixIhv/gV1Od6lUz1YAo6B4BgYN+efGqcsgeGVDeiYCNybsiZP9aFKEfhnNIYjSdwQj4kF/TPGEenJd8jlM2PVa35LrqrkGhmXMIQ76b2a7jl02Up4O3GoWu7bA4sc9RYiogL+MgB6svwJ+kide3pVJey9xJ0+Ro775M7hXEGN8Fv7flTf8xhwDewRAhd90KPr+UuXCupKxnLFa2pcc6n8h0upaFD2xQelMTv4d5iONx7y2yoYnwEKEQr+nnjkj9NyrxUuYRNaGoF9x7QM2DP5zu7+dwFf9rmlgSMubzZ0+HvVzoYYU0b/Si+md3qphH7CP8tXmpgRwH2fmK3RrOTuURFRIaUd732ycRWSiCtoPiDFKpYAiQi6iNNvzeGzE/MqKzY3oc+FfASm8hqw6a/afyZZdGu9xZTIJWsq62dVWxHLw4qXlw802CKgoE0Azq615O7y+W2Bo+1FD66Xcbu7fnkRnUERGSchBfOcATcPssXt9KeIK4r6/fsIyOuXEA4oc0taoxvn3TiIBxiHfBlStLeo+TT5JPWuTrdOlSUgKUZSngrgdbM6d4Imd1MD7CDIOm9uIFtWbehIMClwZLETCf+gOOOe/CeZgMB753vmsecKCEId1NZYOappKqiIPX4Hbtx7N79Hpx/mBeGj1OyQplE8wvJRjTzk0VF3CImcCiGon4eFOt8oyLK3FhAwGc4zBNMDEwDQYJYIZIAWUDBAIBBQAEIB9AVW9EZyh0teM/WKBNDGHLTjI9tqtLDSXkNytnAM3zBBQtKBjXGIYwilv9l0lIOxLpaTFwXQICJxA=" | base64 -d > app/godziny.keystore
+          cat > settings.gradle <<'X'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "GodzinyPracy"
+          include ':app'
+          X
+          cat > build.gradle <<'X'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          X
+          cat > gradle.properties <<'X'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          X
+          cat > app/build.gradle <<'X'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'pl.godziny.pracy'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId 'pl.godziny.pracy'
+                  minSdk 29
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+
+              signingConfigs {
+                  stable {
+                      storeFile file('godziny.keystore')
+                      storePassword 'godziny123'
+                      keyAlias 'godziny'
+                      keyPassword 'godziny123'
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      signingConfig signingConfigs.stable
+                  }
+                  debug {
+                      signingConfig signingConfigs.stable
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.webkit:webkit:1.11.0'
+          }
+          X
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Budowanie
+        run: gradle assembleRelease --no-daemon
+
+      - name: Zmiana nazwy
+        run: cp app/build/outputs/apk/release/app-release.apk GodzinyPracy.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GodzinyPracy-APK
+          path: GodzinyPracy.apk
