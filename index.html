@@ -69,6 +69,9 @@ h3{font-size:15px;margin:20px 0 8px;color:var(--mut);font-weight:600}
 .day p{margin:6px 0 4px;font-size:14px;color:var(--mut)}
 .chk small{display:block;color:var(--mut);font-size:13px}
 .how{width:100%;margin:-8px 0 18px}
+.satb{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--card);font-size:15px;color:var(--mut)}
+.satb.left{background:var(--hol);color:var(--holt)}
+.d.hs{border:2px dashed var(--holt);color:var(--holt)}
 .rules p{margin:0 0 10px;font-size:15px}
 .rules ul{margin:0 0 12px;padding-left:20px;font-size:15px}
 .rules li{margin-bottom:6px}
@@ -138,6 +141,7 @@ input[type=text],input[type=number],input[type=time],input[type=datetime-local]{
 <section>
 <div class="mnav"><button id="prev" aria-label="Poprzedni miesiąc">‹</button><h2 id="mname"></h2><button id="next" aria-label="Następny miesiąc">›</button></div>
 <div class="sum"><div><div id="big" class="big"></div><div id="sub" class="sub"></div></div><div id="diff" class="diff"></div></div>
+<div id="satb" class="satb" hidden></div>
 <div id="bar" class="bar"></div>
 <div id="rows" class="rows"></div>
 <button id="how" class="ghost how">Jak to liczy?</button>
@@ -202,6 +206,8 @@ const ns=toMin(S.cfg.ns||'22:00'),ne=toMin(S.cfg.ne||'06:00'),isN=t=>ns>ne?t>=ns
 let cum=0,night=0,o50=0,o100=0;
 ss.forEach(x=>{const a=toMin(x.s),d=dur(x);for(let q=0;q<d;q++){const n=isN((a+q)%1440);if(n)night++;if(free){if(cum>=nm||!dw)o100++}else if(sat){if(cum<nm){if(!dw)o100++}else if(n)o100++;else o50++}else if(cum>=allow){if(n)o100++;else o50++}cum++}});
 return{k,dt,wd,ss,w,t,c,hn,mk,need,bal,night,o50,o100,free,sat,dw,note:mk&&mk.n||''}}
+function satHol(y){const h=holidays(y),earned=Object.keys(h).filter(k=>parseKey(k).getDay()===6).sort(),used=Object.keys(S.days).filter(k=>k.slice(0,4)===String(y)&&S.days[k].t==='hol'&&!h[k]&&parseKey(k).getDay()>0&&parseKey(k).getDay()<6).sort();return{earned,used,left:Math.max(0,earned.length-used.length),names:earned.map(k=>h[k])}}
+const ddmm=k=>k.slice(8)+'.'+k.slice(5,7);
 function counts(i){const tk=keyOf(new Date());if(i.k<tk)return true;if(i.k>tk)return false;if(S.run&&keyOf(new Date(S.run.t))===tk)return false;return!!(i.ss.length||i.mk||i.t)}
 function carry(y,m){const f=S.cfg.from,ms=key(y,m,1);if(!f||!/^\d{4}-\d\d-\d\d$/.test(f)||f>=ms)return 0;let s=0;const d=parseKey(f);for(let g=0;g<4000;g++){const k=keyOf(d);if(k>=ms)break;const i=info(k);if(counts(i))s+=i.bal;d.setDate(d.getDate()+1)}return s}
 function month(y,m){
@@ -240,7 +246,7 @@ P.saldo&&{h:'Saldo',w:46,r:1,b:1,v:i=>i.cnt?sg(i.run):'',s:sg(T.saldo)},
 P.ot&&T.o50&&{h:'50%',w:36,r:1,v:i=>i.o50?hm(i.o50):'',s:hm(T.o50)},
 P.ot&&T.o100&&{h:'100%',w:38,r:1,v:i=>i.o100?hm(i.o100):'',s:hm(T.o100)},
 P.ot&&T.night&&{h:'Noc',w:36,r:1,v:i=>i.night?hm(i.night):'',s:hm(T.night)},
-P.notes&&{h:'Uwagi',flex:1,sm:1,v:i=>[i.t==='off'?'Wolne':'',i.dw&&i.w?'za ten dzień dzień wolny':'',i.hn?(i.t==='hol'?i.hn:i.hn+' (niezaliczone)'):'',i.note].filter(Boolean).join(' · '),s:''}
+P.notes&&{h:'Uwagi',flex:1,sm:1,v:i=>[i.t==='off'?'Wolne':'',i.dw&&i.w?'za ten dzień dzień wolny':'',i.hn?(i.t==='hol'?i.hn:i.wd===6?i.hn+' – w sobotę, należy się dzień wolny':i.hn+' (niezaliczone)'):'',i.note].filter(Boolean).join(' · '),s:''}
 ].filter(Boolean);
 let fixW=C.reduce((a,k)=>a+(k.flex?0:k.w),0),fs=8.5,hs=8;const fl=C.filter(k=>k.flex),minF=fl.length===2?150:fl.length?80:0;
 if(R-L-fixW<minF){const kk=(R-L-minF)/fixW;C.forEach(k=>{if(!k.flex)k.w*=kk});fixW=R-L-minF;fs=7.5;hs=7}
@@ -262,7 +268,8 @@ const need=h=>{if(yy-h<46){flush();head(false)}};
 const hasOt=P.ot&&(T.o50||T.o100||T.night);let est=24;
 if(P.sum)est+=34+5*13.5+(P.eq?13:0);
 if(P.norm)est+=27+(P.sum?0:14);
-if(P.over)est+=13.5*(3+(T.carry?1:0))+(P.sum||P.norm?0:14);
+const SH=satHol(y);
+if(P.over)est+=13.5*(3+(T.carry?1:0)+(SH.earned.length?1:0))+(P.sum||P.norm?0:14);
 if(hasOt)est+=24+13.5*((T.o50?1:0)+(T.o100?1:0)+(T.night?1:0));
 const rh=Math.max(11,Math.min(14,(736-16-est-(P.sign?80:50))/days.length));if(rh<13)fs=Math.min(fs,7.5);
 head(true);
@@ -299,7 +306,8 @@ ln(L,yy+11,R,yy+11,0.8,0);
 line('Nadgodziny – '+dni(T.dover)+' na plus',T.over?'+'+both(T.over):both(0));
 line('Braki – '+dni(T.dunder)+' na minus',both(-T.under));
 if(T.carry)line('Saldo przeniesione (liczone od '+S.cfg.from.split('-').reverse().join('.')+')',plus(T.carry));
-line('SALDO GODZIN'+(T.last?' na '+T.last.slice(8)+'.'+T.last.slice(5,7)+'.'+T.last.slice(0,4):''),plus(T.saldo),true,11)}
+line('SALDO GODZIN'+(T.last?' na '+T.last.slice(8)+'.'+T.last.slice(5,7)+'.'+T.last.slice(0,4):''),plus(T.saldo),true,11);
+if(SH.earned.length)line('Dni wolne za święta w sobotę ('+y+'): należne '+SH.earned.length+', wykorzystane '+SH.used.length,'do wykorzystania: '+SH.left)}
 if(hasOt){
 need(70);
 ln(L,yy+11,R,yy+11,0.8,0);
@@ -330,7 +338,7 @@ return out}
 
 function summaryText(y,m){
 const{T}=month(y,m),b=x=>hLong(x)+' ('+dec(x)+' h)';
-return['Godziny – '+MON[m]+' '+y+(S.cfg.name?' – '+S.cfg.name:''),'Przepracowane: '+b(T.w)+', dni: '+T.dw,'Chorobowe (L4): '+b(T.sick)+', dni: '+T.dsick,'Urlop: '+b(T.vac)+', dni: '+T.dvac,'Święta: '+b(T.hol)+', dni: '+T.dhol,'RAZEM ZALICZONE: '+b(T.all),'Pełny wymiar ('+T.wd+' dni pon–pt): '+b(T.norm),'Nadgodziny: +'+hLong(T.over)+', braki: '+(T.under?'−':'')+hLong(T.under),'SALDO GODZIN: '+sgL(T.saldo)].concat(T.o50?['Nadgodziny 50%: '+hLong(T.o50)]:[],T.o100?['Nadgodziny 100%: '+hLong(T.o100)]:[],T.night?['Godziny nocne: '+hLong(T.night)]:[]).join('\n')}
+return['Godziny – '+MON[m]+' '+y+(S.cfg.name?' – '+S.cfg.name:''),'Przepracowane: '+b(T.w)+', dni: '+T.dw,'Chorobowe (L4): '+b(T.sick)+', dni: '+T.dsick,'Urlop: '+b(T.vac)+', dni: '+T.dvac,'Święta: '+b(T.hol)+', dni: '+T.dhol,'RAZEM ZALICZONE: '+b(T.all),'Pełny wymiar ('+T.wd+' dni pon–pt): '+b(T.norm),'Nadgodziny: +'+hLong(T.over)+', braki: '+(T.under?'−':'')+hLong(T.under),'SALDO GODZIN: '+sgL(T.saldo)].concat(satHol(y).earned.length?['Dni wolne za święta w sobotę: zostało '+satHol(y).left+' z '+satHol(y).earned.length]:[]).concat(T.o50?['Nadgodziny 50%: '+hLong(T.o50)]:[],T.o100?['Nadgodziny 100%: '+hLong(T.o100)]:[],T.night?['Godziny nocne: '+hLong(T.night)]:[]).join('\n')}
 
 if(typeof document!=='undefined'){
 const $=s=>document.querySelector(s);
@@ -375,6 +383,8 @@ $('#big').textContent=hLong(T.all);
 $('#sub').textContent='zaliczone z '+hLong(T.norm)+' wymiaru';
 const d=$('#diff');d.className='diff '+(T.saldo>=0?'ok':'no');d.textContent='Saldo '+sgL(T.saldo);
 const mx=Math.max(T.all,T.norm,1),seg=(v,col)=>v?'<i style="width:'+(v/mx*100).toFixed(2)+'%;background:'+col+'"></i>':'';
+const SH=satHol(vy),sb=$('#satb');
+if(SH.earned.length){sb.hidden=false;sb.className='satb'+(SH.left?' left':'');sb.innerHTML=SH.left?'<b>Masz '+SH.left+(SH.left===1?' dzień wolny':' dni wolne')+' do wykorzystania</b> za święto w sobotę ('+SH.earned.slice(SH.used.length).map(ddmm).join(', ')+'). Stuknij zwykły dzień w kalendarzu i wybierz „Wykorzystaj tu dzień wolny za święto”.':'Dni wolne za święta w sobotę w '+vy+': wykorzystane wszystkie ('+SH.used.map(ddmm).join(', ')+').'}else sb.hidden=true;
 $('#bar').innerHTML=seg(T.w,'var(--em)')+seg(T.sick,'var(--sickt)')+seg(T.vac,'var(--vact)')+seg(T.hol,'var(--holt)')+'<b style="left:calc('+(T.norm/mx*100).toFixed(2)+'% - 1px)"></b>';
 const rw=(c,l,v,n,p)=>'<div class="rw" style="--c:'+c+'"><span class="op">'+p+'</span><span class="lb">'+l+'<small>'+dni(n)+'</small></span><strong>'+hLong(v)+'</strong></div>';
 $('#rows').innerHTML=rw('var(--em)','Przepracowane',T.w,T.dw,'')+rw('var(--sickt)','Chorobowe L4',T.sick,T.dsick,'+')+rw('var(--vact)','Urlop',T.vac,T.dvac,'+')+rw('var(--holt)','Święta',T.hol,T.dhol,'+')+'<div class="rw tot"><span class="op">=</span><span class="lb">Razem zaliczone</span><strong>'+hLong(T.all)+'</strong></div><div class="rw nrm"><span class="op"></span><span class="lb">Pełny wymiar<small>'+T.wd+' dni pon–pt × '+String(num(S.cfg.norm)).replace('.',',')+' h</small></span><strong>'+hLong(T.norm)+'</strong></div>'+
@@ -387,6 +397,7 @@ const off=(new Date(vy,vm,1).getDay()+6)%7,tk=keyOf(new Date()),rk=S.run?keyOf(n
 let h=['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(x=>'<div class="dh">'+x+'</div>').join('')+'<div></div>'.repeat(off);
 days.forEach(i=>{
 let cl='d',v='';
+if(i.hn&&i.wd===6&&!i.t&&!i.w){cl+=' hs';v='Św.'}
 if(i.t){cl+=' '+i.t;v=TYPES[i.t].s}
 if(i.w){if(!i.t)cl+=' w';v=v?v+' '+hm(i.w):hm(i.w)}
 if(i.wd===0||i.wd===6)cl+=' we';if(i.hn)cl+=' hn';if(i.k===tk)cl+=' td';if(i.k===rk){cl+=' run';if(!v)v='teraz'}
@@ -417,7 +428,9 @@ openSheet('<h2>'+DOW[i.wd].charAt(0).toUpperCase()+DOW[i.wd].slice(1)+', '+i.dt.
 '<h3>Rodzaj dnia</h3><div class="seg">'+[['work','Praca'],['sick','L4'],['vac','Urlop'],['hol','Święto'],['off','Wolne']].map(([t,n])=>'<button class="'+t+'" data-t="'+t+'" aria-pressed="'+(cur===t)+'">'+n+'</button>').join('')+'</div>'+
 (credit?'<label class="f">Ile godzin zaliczyć za ten dzień<input id="dh" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="'+esc(defH)+'"></label>':'')+
 (cur==='off'&&i.wd>0&&i.wd<6?'<p class="note">Wolne w dzień roboczy odejmuje '+String(num(S.cfg.norm)).replace('.',',')+' h z salda – np. odbiór nadgodzin.</p>':'')+
-(cur==='hol'&&i.wd===6?'<p class="note">Święto w sobotę nie liczy się samo. Oznacz jako „Święto” dzień wolny, który dostałeś za nie od pracodawcy.</p>':'')+
+(i.hn&&i.wd===6?'<p class="satb left">Święto w sobotę – należy Ci się za nie inny dzień wolny. Zostało do wykorzystania w '+i.dt.getFullYear()+': <b>'+satHol(i.dt.getFullYear()).left+'</b>.</p>':'')+
+(!i.hn&&i.wd>0&&i.wd<6&&cur==='hol'?'<p class="note">To jest dzień wolny odebrany za święto w sobotę.</p>':'')+
+(!i.hn&&i.wd>0&&i.wd<6&&cur!=='hol'&&satHol(i.dt.getFullYear()).left?'<button id="usesat" class="primary full" style="width:100%;margin-top:12px;padding:10px 16px;min-height:52px;line-height:1.3">Wykorzystaj tu dzień wolny za święto (zostało '+satHol(i.dt.getFullYear()).left+')</button>':'')+
 '<label class="f">Uwagi (pojawią się w PDF)<input id="dn" type="text" maxlength="80" value="'+esc(i.note)+'" placeholder="np. L4 nr ZUS, zamiana zmiany"></label>'+
 '<h3>Wpisy czasu pracy</h3>'+(i.ss.length?i.ss.map(x=>'<div class="ses"><input type="time" data-id="'+esc(x.id)+'" data-f="s" value="'+esc(x.s)+'" aria-label="Wejście"><span>–</span><input type="time" data-id="'+esc(x.id)+'" data-f="e" value="'+esc(x.e)+'" aria-label="Wyjście"><span class="dur">'+hm(dur(x))+'</span><button class="x" data-del="'+esc(x.id)+'">Usuń</button></div>').join(''):'<p class="empty">Brak wpisów w tym dniu.</p>')+
 '<div class="btns"><button id="add" class="ghost">Dodaj wpis</button><button id="done" class="primary">Gotowe</button></div>');
@@ -429,12 +442,13 @@ $('#sheet').querySelectorAll('input[type=time]').forEach(inp=>inp.onchange=()=>{
 $('#sheet').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const x=S.ses.find(s=>s.id===b.dataset.del);if(!x)return;S.ses=S.ses.filter(s=>s!==x);save();toast('Usunięto wpis '+x.s+'–'+x.e,()=>{S.ses.push(x);save()})});
 $('#add').onclick=()=>{const last=i.ss[i.ss.length-1],st=last?last.e:'07:00',en=hm((toMin(st)+Math.round(num(S.cfg.norm)*60))%1440).padStart(5,'0');S.ses.push({id:uid(),d:k,s:st,e:en});save()};
 const ddw=$('#ddw');if(ddw)ddw.onchange=()=>{const mk=S.days[k]||(S.days[k]={t:i.t||'work'});if(ddw.checked)mk.dw=true;else delete mk.dw;tidy(k);save()};
+const us=$('#usesat');if(us)us.onclick=()=>{const sh=satHol(i.dt.getFullYear()),mk=dayMark(k);mk.t='hol';delete mk.h;if(!mk.n)mk.n='Wolne za święto '+ddmm(sh.earned[sh.used.length]||sh.earned[0]);save();toast('Odebrany dzień wolny za święto w sobotę')};
 $('#done').onclick=closeSheet}
 function howSheet(){
 const n=h1u(S.cfg.norm)+' h',nr=esc(S.cfg.ns)+'–'+esc(S.cfg.ne);
 openSheet('<h2>Jak to liczy?</h2><div class="rules">'+
 '<h3>Saldo godzin</h3><ul><li>Od poniedziałku do piątku norma to <b>'+n+'</b> dziennie.</li><li>Zrobisz więcej – idzie na <b>plus</b>. Zrobisz mniej – idzie na <b>minus</b>.</li><li>Sobota i niedziela w pracy – każda godzina na plus.</li><li>L4, urlop i święto liczą się jak '+n+' pracy.</li><li>Cały dzień wolny za nadgodziny zaznacz jako <b>„Wolne”</b> – zabiera '+n+' z salda.</li></ul>'+
-'<h3>Dodatki za nadgodziny</h3><ul><li><b>Poniedziałek–piątek:</b> co ponad '+n+' ma dodatek 50%. W nocy – 100%.</li><li><b>Sobota bez dnia wolnego w zamian:</b> pierwsze '+n+' z dodatkiem 100%, dalej dodatek 50% (w nocy 100%).</li><li><b>Sobota z dniem wolnym w zamian:</b> pierwsze '+n+' bez dodatku, dalej dodatek 50% (w nocy 100%).</li><li><b>Niedziela i święto bez dnia wolnego w zamian:</b> wszystko z dodatkiem 100%.</li><li><b>Niedziela i święto z dniem wolnym w zamian:</b> pierwsze '+n+' bez dodatku, dalej dodatek 100%.</li><li><b>Noc ('+nr+'):</b> każda godzina w nocy ma jeszcze osobny dodatek nocny.</li></ul>'+
+'<h3>Dodatki za nadgodziny</h3><ul><li><b>Poniedziałek–piątek:</b> co ponad '+n+' ma dodatek 50%. W nocy – 100%.</li><li><b>Sobota bez dnia wolnego w zamian:</b> pierwsze '+n+' z dodatkiem 100%, dalej dodatek 50% (w nocy 100%).</li><li><b>Sobota z dniem wolnym w zamian:</b> pierwsze '+n+' bez dodatku, dalej dodatek 50% (w nocy 100%).</li><li><b>Niedziela i święto bez dnia wolnego w zamian:</b> wszystko z dodatkiem 100%.</li><li><b>Niedziela i święto z dniem wolnym w zamian:</b> pierwsze '+n+' bez dodatku, dalej dodatek 100%.</li><li><b>Noc ('+nr+'):</b> każda godzina w nocy ma jeszcze osobny dodatek nocny.</li></ul><h3>Święto w sobotę</h3><ul><li>Za święto, które wypada w sobotę, należy Ci się inny dzień wolny. Aplikacja sama je wykrywa i pokazuje, ile takich dni zostało.</li><li>Żeby odebrać taki dzień: stuknij zwykły dzień w kalendarzu i wybierz <b>„Wykorzystaj tu dzień wolny za święto”</b>. Ten dzień liczy się jak '+n+' pracy.</li></ul>'+
 '<p>Dzień wolny w zamian zaznaczasz w danym dniu (sobota, niedziela, święto): „Dostałem za ten dzień inny dzień wolny”.</p><p>To Twoje wyliczenie do porównania. Ostatecznie liczy pracodawca według regulaminu.</p></div><div class="btns"><button id="hdone" class="primary full">Rozumiem</button></div>');
 $('#hdone').onclick=closeSheet}
 
