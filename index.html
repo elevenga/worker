@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00a86b">
+<title>Godziny pracy</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1510;--mut:#5b6b63;--line:#e1e8e4;--card:#f3f7f4;--em:#00a86b;--emt:#00744a;--emb:#dff5ea;--sick:#ffd6e0;--sickt:#a3153f;--vac:#d9e8ff;--vact:#1d4ea3;--hol:#ffeab3;--holt:#7d5300;--off:#ececec;--offt:#555;--bad:#c62828;--good:#00744a}
+:root[data-theme=dark]{color-scheme:dark;--bg:#04140d;--ink:#e4f3ea;--mut:#93ab9e;--line:#173527;--card:#0a2118;--emt:#3ddc97;--emb:#0d3324;--sick:#4a1626;--sickt:#ff9db6;--vac:#122a4d;--vact:#9cc2ff;--hol:#3d2e07;--holt:#ffd36b;--off:#1f2622;--offt:#a8b2ad;--bad:#ff8a80;--good:#3ddc97}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#04140d;--ink:#e4f3ea;--mut:#93ab9e;--line:#173527;--card:#0a2118;--emt:#3ddc97;--emb:#0d3324;--sick:#4a1626;--sickt:#ff9db6;--vac:#122a4d;--vact:#9cc2ff;--hol:#3d2e07;--holt:#ffd36b;--off:#1f2622;--offt:#a8b2ad;--bad:#ff8a80;--good:#3ddc97}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:720px;margin:0 auto;padding:12px 16px 48px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:0 16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h2{font-size:20px;margin:0}
+h3{font-size:15px;margin:20px 0 8px;color:var(--mut);font-weight:600}
+.ghost{background:var(--card);font-weight:600;font-size:15px}
+.primary{background:var(--ink);color:var(--bg);font-weight:700}
+.clock{margin:12px -16px 0;padding:28px 20px 24px;background:var(--card);text-align:center;transition:background .3s}
+.clock.on{background:var(--em);color:#fff}
+#state{margin:0;font-size:15px;font-weight:600;opacity:.85}
+.timer{font-size:clamp(48px,15vw,76px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:6px 0 18px}
+.go{width:100%;max-width:420px;min-height:68px;font-size:20px;font-weight:800;background:var(--em);color:#fff;border-radius:18px;box-shadow:0 6px 0 #007a4e}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #007a4e}
+.clock.on .go{background:#fff;color:#a3153f;box-shadow:0 6px 0 #ffd6e0}
+.clock.on .go:active{box-shadow:0 2px 0 #ffd6e0}
+.link{color:inherit;text-decoration:underline;font-size:14px;margin-top:10px;padding:0 8px}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px}
+.mnav button{font-size:26px;width:48px;padding:0;background:var(--card)}
+.mnav h2{text-transform:capitalize}
+.sum{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.big{font-size:clamp(32px,9vw,44px);font-weight:800;line-height:1.05;white-space:nowrap}
+.sub{color:var(--mut);font-size:15px}
+.diff{font-weight:800;font-size:17px;padding:6px 12px;border-radius:10px;white-space:nowrap}
+.diff.ok{background:var(--emb);color:var(--good)}
+.diff.no{background:var(--sick);color:var(--sickt)}
+.bar{position:relative;display:flex;height:16px;border-radius:8px;background:var(--line);margin:14px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.rows{margin:14px 0 18px;background:var(--card);border-radius:14px;padding:6px 14px}
+.rw{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rw:last-child{border-bottom:0}
+.rw .op{width:14px;flex:none;font-weight:800;color:var(--mut);text-align:center}
+.rw .lb{flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rw .lb::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c,transparent);flex:none}
+.rw small{color:var(--mut);font-size:13px}
+.rw strong{font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rw.tot{border-top:2px solid var(--ink);border-bottom:0;margin-top:-1px}
+.rw.tot strong,.rw.tot .lb{font-size:19px;font-weight:800}
+.rw.nrm{border-bottom:0;padding:4px 0;font-size:15px}
+.rw.sal{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.rw .pz{color:var(--good)}.rw .mz{color:var(--bad)}
+.rw.sld{margin-top:4px}
+.rw.nrm strong{font-size:15px}
+.rw.pos strong{color:var(--good)}.rw.neg strong{color:var(--bad)}
+.d .n{display:flex;justify-content:space-between;align-items:baseline;gap:2px}
+.d em{font-style:normal;font-size:9.5px;font-weight:800;white-space:nowrap;letter-spacing:-.03em;overflow:hidden}
+.d em.p{color:var(--good)}.d em.m{color:var(--bad)}
+.day{background:var(--card);border-radius:14px;padding:8px 14px;margin-top:12px}
+.day div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.day div:last-of-type{border-bottom:0}
+.day b{white-space:nowrap}.day b.p{color:var(--good)}.day b.m{color:var(--bad)}
+.day p{margin:6px 0 4px;font-size:14px;color:var(--mut)}
+.chk small{display:block;color:var(--mut);font-size:13px}
+.how{width:100%;margin:-8px 0 18px}
+.rules p{margin:0 0 10px;font-size:15px}
+.rules ul{margin:0 0 12px;padding-left:20px;font-size:15px}
+.rules li{margin-bottom:6px}
+.bl{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.bl span{background:var(--card);border-radius:10px;padding:6px 10px;font-size:14px}
+.bl b.p{color:var(--good)}.bl b.m{color:var(--bad)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dh{text-align:center;font-size:13px;color:var(--mut);font-weight:600;padding-bottom:2px}
+.d{min-height:58px;padding:4px 5px;border-radius:10px;background:var(--card);text-align:left;display:flex;flex-direction:column;justify-content:space-between;font-size:13px;line-height:1.2;border:2px solid transparent}
+.d .n{font-weight:700;font-size:14px}
+.d .v{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d.we .n{color:var(--mut)}
+.d.w{background:var(--emb);color:var(--emt)}
+.d.sick{background:var(--sick);color:var(--sickt)}
+.d.vac{background:var(--vac);color:var(--vact)}
+.d.hol{background:var(--hol);color:var(--holt)}
+.d.off{background:var(--off);color:var(--offt)}
+.d.hn:not(.hol) .n::after{content:"•";color:var(--holt);margin-left:2px}
+.d.td{border-color:var(--ink)}
+.d.run .v::before{content:"● ";color:var(--em)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:10px 0 18px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+.acts{display:grid;gap:8px}
+.acts .primary{min-height:56px;font-size:17px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--bg);border-radius:20px 20px 0 0;max-height:90vh;overflow:auto;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.sheet h2{margin-bottom:2px}
+.hnm{color:var(--holt);font-weight:600;margin:4px 0 0;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seg button{padding:0 4px;background:var(--card);font-size:14px;font-weight:600;border:2px solid transparent}
+.seg button[aria-pressed=true]{border-color:var(--ink)}
+.seg .sick{background:var(--sick);color:var(--sickt)}
+.seg .vac{background:var(--vac);color:var(--vact)}
+.seg .hol{background:var(--hol);color:var(--holt)}
+.seg .off{background:var(--off);color:var(--offt)}
+.seg .work{background:var(--emb);color:var(--emt)}
+label.f{display:block;margin-top:12px;font-size:14px;color:var(--mut);font-weight:600}
+label.f input{display:block;width:100%;margin-top:4px}
+input[type=text],input[type=number],input[type=time],input[type=datetime-local]{min-height:44px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px}
+.chk input{width:22px;height:22px;margin-top:2px;flex:none}
+.ses{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.ses input{flex:1 1 0;width:0}
+.ses .dur{width:52px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+.ses .x{flex:none;padding:0 10px;background:var(--sick);color:var(--sickt);font-size:14px;font-weight:700}
+.empty{color:var(--mut);font-size:15px;margin:0 0 8px}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:20px}
+.btns .full{grid-column:1/-1}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast span{flex:1}
+.toast button{color:var(--em);font-weight:800;flex:none}
+[hidden]{display:none!important}
+@media(max-width:380px){.d{min-height:50px;padding:3px}.d .v{font-size:11px}.seg button{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><h1>Godziny pracy</h1><button id="set" class="ghost">Ustawienia</button></header>
+<section id="clock" class="clock">
+<p id="state">&nbsp;</p>
+<div id="timer" class="timer">0:00</div>
+<button id="go" class="go">Zaczynam pracę</button>
+<div><button id="fix" class="link" hidden>Zapomniałeś kliknąć? Popraw godzinę startu</button></div>
+</section>
+<section>
+<div class="mnav"><button id="prev" aria-label="Poprzedni miesiąc">‹</button><h2 id="mname"></h2><button id="next" aria-label="Następny miesiąc">›</button></div>
+<div class="sum"><div><div id="big" class="big"></div><div id="sub" class="sub"></div></div><div id="diff" class="diff"></div></div>
+<div id="bar" class="bar"></div>
+<div id="rows" class="rows"></div>
+<button id="how" class="ghost how">Jak to liczy?</button>
+<div id="cal" class="cal"></div>
+<div class="legend"><span style="--c:var(--em)">Praca</span><span style="--c:var(--sickt)">L4</span><span style="--c:var(--vact)">Urlop</span><span style="--c:var(--holt)">Święto</span><span style="--c:var(--offt)">Wolne</span></div>
+<div class="acts"><button id="pdf" class="primary">Pobierz PDF za ten miesiąc</button><button id="copy" class="ghost">Kopiuj podsumowanie jako tekst</button></div>
+</section>
+</main>
+<div id="ov" class="ov" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden></div>
+<div id="toast" class="toast" hidden><span id="tmsg"></span><button id="tundo">Cofnij</button></div>
+<script>
+{
+const pad=n=>String(n).padStart(2,'0');
+const key=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
+const keyOf=dt=>key(dt.getFullYear(),dt.getMonth(),dt.getDate());
+const parseKey=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const toMin=t=>{const[a,b]=String(t).split(':').map(Number);return(a||0)*60+(b||0)};
+const hhmm=dt=>pad(dt.getHours())+':'+pad(dt.getMinutes());
+const hm=m=>Math.floor(m/60)+':'+pad(m%60);
+const hLong=m=>{const s=m<0?'−':'';m=Math.abs(m);const h=Math.floor(m/60),r=m%60;return s+(r?h+' h '+r+' min':h+' h')};
+const sg=m=>(m>0?'+':m<0?'−':'')+hm(Math.abs(m));
+const sgs=m=>(m>0?'+':'−')+(Math.abs(m)%60?hm(Math.abs(m)):Math.abs(m)/60);
+const sgL=m=>(m>0?'+':'')+hLong(m);
+const dec=m=>(m/60).toFixed(2).replace('.',',');
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const h1u=v=>String(num(v)).replace('.',',');
+const dni=n=>n+(n===1?' dzień':' dni');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const MON=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+const MONG=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const DOW=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const DOWS=['Nd','Pn','Wt','Śr','Cz','Pt','So'];
+const TYPES={sick:{n:'Chorobowe (L4)',s:'L4'},vac:{n:'Urlop',s:'Urlop'},hol:{n:'Święto',s:'Św.'},off:{n:'Wolne',s:'Wolne'}};
+
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;return new Date(y,Math.floor(x/31)-1,x%31+1)}
+const HC={};
+function holidays(y){
+if(HC[y])return HC[y];
+const h={},add=(dt,n)=>{h[keyOf(dt)]=n};
+[[0,1,'Nowy Rok'],[0,6,'Trzech Króli'],[4,1,'Święto Pracy'],[4,3,'Święto Konstytucji 3 Maja'],[7,15,'Wniebowzięcie NMP'],[10,1,'Wszystkich Świętych'],[10,11,'Narodowe Święto Niepodległości'],[11,25,'Boże Narodzenie'],[11,26,'Drugi dzień Bożego Narodzenia']].forEach(([m,d,n])=>add(new Date(y,m,d),n));
+if(y>=2025)add(new Date(y,11,24),'Wigilia');
+const e=easter(y),sh=n=>new Date(y,e.getMonth(),e.getDate()+n);
+add(e,'Wielkanoc');add(sh(1),'Poniedziałek Wielkanocny');add(sh(49),'Zielone Świątki');add(sh(60),'Boże Ciało');
+return HC[y]=h}
+
+const DEF={v:1,upd:0,cfg:{name:'',norm:8,sick:8,vac:8,hol:8,auto:true,from:'',ns:'22:00',ne:'06:00',pdf:{ot:true,ses:true,abs:true,bal:true,saldo:true,notes:true,sum:true,eq:true,norm:true,over:true,sign:true}},ses:[],days:{},run:null};
+function fix(o){o=o&&typeof o==='object'?o:{};const s=JSON.parse(JSON.stringify(DEF));Object.assign(s,o);s.cfg=Object.assign({},DEF.cfg,o.cfg||{});s.cfg.pdf=Object.assign({},DEF.cfg.pdf,(o.cfg||{}).pdf||{});if(!Array.isArray(s.ses))s.ses=[];s.ses=s.ses.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&/^\d\d:\d\d$/.test(x.s)&&/^\d\d:\d\d$/.test(x.e));if(!s.days||typeof s.days!=='object'||Array.isArray(s.days))s.days={};if(!s.run||!isFinite(s.run.t))s.run=null;return s}
+function load(){try{const t=localStorage.getItem('godziny');if(t)return fix(JSON.parse(t))}catch(e){}return fix({})}
+let S=load();
+
+function sesOf(k){return S.ses.filter(x=>x.d===k).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0)}
+function dur(x){return(toMin(x.e)-toMin(x.s)+1440)%1440}
+function info(k){
+const dt=parseKey(k),wd=dt.getDay(),ss=sesOf(k),w=ss.reduce((a,x)=>a+dur(x),0),mk=S.days[k],hn=holidays(dt.getFullYear())[k]||'';
+let t=null,c=0;
+if(mk&&mk.t&&mk.t!=='work'){t=mk.t;c=t==='off'?0:Math.round((mk.h!=null?num(mk.h):num(S.cfg[t]))*60)}
+else if(!mk&&hn&&S.cfg.auto&&wd>0&&wd<6){t='hol';c=Math.round(num(S.cfg.hol)*60)}
+const need=wd>0&&wd<6?Math.round(num(S.cfg.norm)*60):0,bal=w+c-need;
+const ns=toMin(S.cfg.ns||'22:00'),ne=toMin(S.cfg.ne||'06:00'),isN=t=>ns>ne?t>=ns||t<ne:t>=ns&&t<ne,free=wd===0||!!hn,sat=wd===6&&!free,dw=!!(mk&&mk.dw),nm=Math.round(num(S.cfg.norm)*60),allow=Math.max(0,need-c);
+let cum=0,night=0,o50=0,o100=0;
+ss.forEach(x=>{const a=toMin(x.s),d=dur(x);for(let q=0;q<d;q++){const n=isN((a+q)%1440);if(n)night++;if(free){if(cum>=nm||!dw)o100++}else if(sat){if(cum<nm){if(!dw)o100++}else if(n)o100++;else o50++}else if(cum>=allow){if(n)o100++;else o50++}cum++}});
+return{k,dt,wd,ss,w,t,c,hn,mk,need,bal,night,o50,o100,free,sat,dw,note:mk&&mk.n||''}}
+function counts(i){const tk=keyOf(new Date());if(i.k<tk)return true;if(i.k>tk)return false;if(S.run&&keyOf(new Date(S.run.t))===tk)return false;return!!(i.ss.length||i.mk||i.t)}
+function carry(y,m){const f=S.cfg.from,ms=key(y,m,1);if(!f||!/^\d{4}-\d\d-\d\d$/.test(f)||f>=ms)return 0;let s=0;const d=parseKey(f);for(let g=0;g<4000;g++){const k=keyOf(d);if(k>=ms)break;const i=info(k);if(counts(i))s+=i.bal;d.setDate(d.getDate()+1)}return s}
+function month(y,m){
+const n=new Date(y,m+1,0).getDate(),days=[],T={w:0,sick:0,vac:0,hol:0,dsick:0,dvac:0,dhol:0,wd:0,dw:0,over:0,under:0,dover:0,dunder:0,last:'',night:0,o50:0,o100:0};
+T.carry=carry(y,m);let run=T.carry;
+for(let d=1;d<=n;d++){const i=info(key(y,m,d));days.push(i);T.w+=i.w;if(i.w)T.dw++;T.night+=i.night;T.o50+=i.o50;T.o100+=i.o100;if(i.t&&i.t!=='off'){T[i.t]+=i.c;T['d'+i.t]++}if(i.wd>0&&i.wd<6)T.wd++;i.cnt=counts(i);if(i.cnt){run+=i.bal;i.run=run;T.last=i.k;if(i.bal>0){T.over+=i.bal;T.dover++}if(i.bal<0){T.under-=i.bal;T.dunder++}}}
+T.saldo=run;
+T.all=T.w+T.sick+T.vac+T.hol;T.norm=Math.round(T.wd*num(S.cfg.norm)*60);T.diff=T.all-T.norm;
+return{days,T}}
+
+const PL={'ą':'aogonek','ć':'cacute','ę':'eogonek','ł':'lslash','ń':'nacute','ó':'oacute','ś':'sacute','ź':'zacute','ż':'zdotaccent','Ą':'Aogonek','Ć':'Cacute','Ę':'Eogonek','Ł':'Lslash','Ń':'Nacute','Ó':'Oacute','Ś':'Sacute','Ź':'Zacute','Ż':'Zdotaccent','–':'endash','·':'periodcentered','−':'minus','×':'multiply','¹':'onesuperior'};
+const PLK=Object.keys(PL);
+const PLW=[556,500,556,222,556,556,500,500,500,667,722,667,556,722,778,667,611,611,556,278,584,584,333];
+const AW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+function tw(s,sz,b){let w=0;for(const ch of s){const c=ch.charCodeAt(0),i=PLK.indexOf(ch);w+=c>=32&&c<127?AW[c-32]:i>=0?PLW[i]:556}return w*sz/1000*(b?1.07:1)}
+function enc(s){let o='';for(const ch of s){const c=ch.charCodeAt(0);if(ch==='('||ch===')'||ch==='\\')o+='\\'+ch;else if(c>=32&&c<127)o+=ch;else{const i=PLK.indexOf(ch);o+=i>=0?'\\'+(128+i).toString(8):'?'}}return o}
+function cut(s,sz,b,max){if(tw(s,sz,b)<=max)return s;while(s.length&&tw(s+'...',sz,b)>max)s=s.slice(0,-1);return s+'...'}
+
+function makePdf(y,m){
+const{days,T}=month(y,m),L=40,R=555,pages=[],P=Object.assign({},DEF.cfg.pdf,S.cfg.pdf);let c='',yy=0,pg=0;
+const txt=(x,v,s,sz,b,al)=>{s=String(s);const w=tw(s,sz,b),xx=al==='r'?x-w:al==='c'?x-w/2:x;c+='BT /'+(b?'F2':'F1')+' '+sz+' Tf '+xx.toFixed(2)+' '+v.toFixed(2)+' Td ('+enc(s)+') Tj ET\n'};
+const ln=(x1,y1,x2,y2,w,g)=>{c+=g+' G '+w+' w '+x1+' '+y1.toFixed(2)+' m '+x2+' '+y2.toFixed(2)+' l S\n'};
+const box=(x,v,w,h,g)=>{c+=g+' g '+x+' '+v.toFixed(2)+' '+w+' '+h+' re f 0 g\n'};
+const title=MON[m].charAt(0).toUpperCase()+MON[m].slice(1)+' '+y,rk=S.run?keyOf(new Date(S.run.t)):'';
+const C=[
+{h:'Data',w:32,v:i=>pad(i.dt.getDate())+'.'+pad(m+1),s:'SUMA'},
+{h:'Dzień',w:28,v:i=>DOWS[i.wd],s:''},
+P.ses&&{h:'Wejście – wyjście',flex:1,max:150,v:i=>i.ss.map(x=>x.s+'–'+x.e).join(', ')||(rk===i.k?'w trakcie':''),s:''},
+{h:'Praca',w:40,r:1,v:i=>i.w?hm(i.w):'',s:hm(T.w)},
+P.abs&&{h:'L4',w:36,r:1,v:i=>i.t==='sick'&&i.c?hm(i.c):'',s:hm(T.sick)},
+P.abs&&{h:'Urlop',w:38,r:1,v:i=>i.t==='vac'&&i.c?hm(i.c):'',s:hm(T.vac)},
+P.abs&&{h:'Święto',w:40,r:1,v:i=>i.t==='hol'&&i.c?hm(i.c):'',s:hm(T.hol)},
+{h:'Razem',w:44,r:1,b:1,v:i=>i.w+i.c?hm(i.w+i.c):'',s:hm(T.all)},
+P.bal&&{h:'+/− dnia',w:46,r:1,v:i=>i.cnt&&i.bal?sg(i.bal):'',s:sg(T.saldo-T.carry)},
+P.saldo&&{h:'Saldo',w:46,r:1,b:1,v:i=>i.cnt?sg(i.run):'',s:sg(T.saldo)},
+P.ot&&T.o50&&{h:'50%',w:36,r:1,v:i=>i.o50?hm(i.o50):'',s:hm(T.o50)},
+P.ot&&T.o100&&{h:'100%',w:38,r:1,v:i=>i.o100?hm(i.o100):'',s:hm(T.o100)},
+P.ot&&T.night&&{h:'Noc',w:36,r:1,v:i=>i.night?hm(i.night):'',s:hm(T.night)},
+P.notes&&{h:'Uwagi',flex:1,sm:1,v:i=>[i.t==='off'?'Wolne':'',i.dw&&i.w?'za ten dzień dzień wolny':'',i.hn?(i.t==='hol'?i.hn:i.hn+' (niezaliczone)'):'',i.note].filter(Boolean).join(' · '),s:''}
+].filter(Boolean);
+let fixW=C.reduce((a,k)=>a+(k.flex?0:k.w),0),fs=8.5,hs=8;const fl=C.filter(k=>k.flex),minF=fl.length===2?150:fl.length?80:0;
+if(R-L-fixW<minF){const kk=(R-L-minF)/fixW;C.forEach(k=>{if(!k.flex)k.w*=kk});fixW=R-L-minF;fs=7.5;hs=7}
+const spare=R-L-fixW;
+if(!fl.length)C.forEach(k=>{k.w*=(R-L)/fixW});
+else if(fl.length===2){fl[0].w=Math.min(fl[0].max,Math.max(84,spare*0.5));fl[1].w=spare-fl[0].w}
+else fl[0].w=spare;
+let xx=L;C.forEach(k=>{k.ax=k.r?xx+k.w-4:xx+3;xx+=k.w});
+const cell=(k,t,sz,b,nc)=>{if(!t)return;sz=k.sm?Math.min(sz,7.5):sz;txt(k.ax,yy,k.r||nc?t:cut(t,sz,b,k.w-6),sz,b,k.r?'r':'')};
+const head=tbl=>{
+pg++;c='';
+txt(L,800,'Ewidencja czasu pracy',17,true);
+txt(L,782,title+(S.cfg.name?' · '+S.cfg.name:''),11,false);
+if(pg>1)txt(R,800,'cd.',9,false,'r');
+yy=752;
+if(tbl){box(L,yy-4,R-L,16,0.88);C.forEach(k=>cell(k,k.h,hs,true,true));yy-=16}};
+const flush=()=>{pages.push(c)};
+const need=h=>{if(yy-h<46){flush();head(false)}};
+const hasOt=P.ot&&(T.o50||T.o100||T.night);let est=24;
+if(P.sum)est+=34+5*13.5+(P.eq?13:0);
+if(P.norm)est+=27+(P.sum?0:14);
+if(P.over)est+=13.5*(3+(T.carry?1:0))+(P.sum||P.norm?0:14);
+if(hasOt)est+=24+13.5*((T.o50?1:0)+(T.o100?1:0)+(T.night?1:0));
+const rh=Math.max(11,Math.min(14,(736-16-est-(P.sign?80:50))/days.length));if(rh<13)fs=Math.min(fs,7.5);
+head(true);
+days.forEach(i=>{
+if(yy<70){flush();head(true)}
+if(i.wd===0||i.wd===6)box(L,yy-4,R-L,rh,0.95);
+C.forEach(k=>cell(k,k.v(i),fs,!!k.b));
+ln(L,yy-4,R,yy-4,0.3,0.85);
+yy-=rh});
+box(L,yy-4.5,R-L,16,0.88);
+C.forEach(k=>cell(k,k.s,fs+0.5,true,true));
+yy-=16;
+const line=(a,b,bold,sz)=>{txt(L+4,yy,a,sz||10,bold);txt(R-4,yy,b,sz||10,bold,'r');yy-=13.5};
+const both=m2=>m2<0?'−'+hLong(-m2)+'  (−'+dec(-m2)+' h)':hLong(m2)+'  ('+dec(m2)+' h)';
+const plus=m2=>(m2>0?'+':'')+both(m2);
+const h1=h1u;
+if(P.sum){
+need(130);yy-=14;
+txt(L+4,yy,'Podsumowanie',12,true);yy-=20;
+line('Przepracowane (praca) – '+dni(T.dw),both(T.w));
+line('Chorobowe (L4) – '+dni(T.dsick),both(T.sick));
+line('Urlop – '+dni(T.dvac),both(T.vac));
+line('Święta / wolne za święto – '+dni(T.dhol),both(T.hol));
+ln(L,yy+11,R,yy+11,0.8,0);
+line('RAZEM ZALICZONE',both(T.all),true,11);
+if(P.eq){txt(L+4,yy+1,hLong(T.w)+' praca + '+hLong(T.sick)+' L4 + '+hLong(T.vac)+' urlop + '+hLong(T.hol)+' święta = '+hLong(T.all),8.5,false);yy-=13}}
+if(P.norm){
+need(40);if(!P.sum)yy-=14;
+line('Pełny wymiar: '+T.wd+' dni pon–pt × '+h1(S.cfg.norm)+' h',both(T.norm));
+line('Różnica do pełnego wymiaru miesiąca',plus(T.diff))}
+if(P.over){
+need(80);if(!P.sum&&!P.norm)yy-=14;
+ln(L,yy+11,R,yy+11,0.8,0);
+line('Nadgodziny – '+dni(T.dover)+' na plus',T.over?'+'+both(T.over):both(0));
+line('Braki – '+dni(T.dunder)+' na minus',both(-T.under));
+if(T.carry)line('Saldo przeniesione (liczone od '+S.cfg.from.split('-').reverse().join('.')+')',plus(T.carry));
+line('SALDO GODZIN'+(T.last?' na '+T.last.slice(8)+'.'+T.last.slice(5,7)+'.'+T.last.slice(0,4):''),plus(T.saldo),true,11)}
+if(hasOt){
+need(70);
+ln(L,yy+11,R,yy+11,0.8,0);
+txt(L+4,yy,'Dodatki (bonus)',10.5,true);yy-=14;
+if(T.o50)line('Nadgodziny z dodatkiem 50%',both(T.o50));
+if(T.o100)line('Nadgodziny z dodatkiem 100%',both(T.o100));
+if(T.night)line('Godziny w nocy '+(S.cfg.ns||'22:00')+'–'+(S.cfg.ne||'06:00')+' – dodatek nocny',both(T.night))}
+if(P.sum||P.norm||P.over||P.bal||P.saldo){
+need(16);yy-=4;
+txt(L+4,yy,'Zaliczane za dzień: L4 '+h1(S.cfg.sick)+' h, urlop '+h1(S.cfg.vac)+' h, święto pon–pt '+h1(S.cfg.hol)+' h (chyba że przy dniu wpisano inaczej).'+(P.bal||P.saldo||P.over?' Dzień roboczy pon–pt = '+h1(S.cfg.norm)+' h; nadwyżka to plus, brak to minus.':''),7,false);
+yy-=10;
+if(P.ot&&(T.o50||T.o100||T.night)){const h8=h1(S.cfg.norm)+' h';txt(L+4,yy,'Dodatki: pon–pt ponad '+h8+' = 50% (w nocy 100%). Sobota bez dnia wolnego w zamian: pierwsze '+h8+' = 100%, dalej 50% (w nocy 100%).',7,false);yy-=9;txt(L+4,yy,'Niedziela i święto bez dnia wolnego w zamian: wszystko 100%. Gdy za taki dzień dano dzień wolny: pierwsze '+h8+' bez dodatku. Ostatecznie rozlicza pracodawca.',7,false);yy-=10}}
+if(P.sign){
+if(yy<78){flush();head(false)}
+ln(L+4,58,L+200,58,0.5,0);ln(R-200,58,R-4,58,0.5,0);
+txt(L+102,47,'podpis pracownika',8,false,'c');txt(R-102,47,'podpis przełożonego',8,false,'c')}
+flush();
+const now=new Date(),gen='Wygenerowano '+pad(now.getDate())+'.'+pad(now.getMonth()+1)+'.'+now.getFullYear()+' '+hhmm(now);
+const pp=pages.map((p,ix)=>{c=p;txt(L,28,gen,7.5,false);txt(R,28,'Strona '+(ix+1)+' z '+pages.length,7.5,false,'r');return c});
+const o=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [128 '+PLK.map(k=>'/'+PL[k]).join(' ')+'] >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding 3 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding 3 0 R >>'],kids=[];
+pp.forEach(p=>{const n=o.length+1;kids.push(n+' 0 R');o.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents '+(n+1)+' 0 R >>');o.push('<< /Length '+p.length+' >>\nstream\n'+p+'endstream')});
+o[1]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+kids.length+' >>';
+let out='%PDF-1.4\n';const xr=[];
+o.forEach((b,i)=>{xr.push(out.length);out+=(i+1)+' 0 obj\n'+b+'\nendobj\n'});
+const xs=out.length;
+out+='xref\n0 '+(o.length+1)+'\n0000000000 65535 f \n'+xr.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(o.length+1)+' /Root 1 0 R >>\nstartxref\n'+xs+'\n%%EOF\n';
+return out}
+
+function summaryText(y,m){
+const{T}=month(y,m),b=x=>hLong(x)+' ('+dec(x)+' h)';
+return['Godziny – '+MON[m]+' '+y+(S.cfg.name?' – '+S.cfg.name:''),'Przepracowane: '+b(T.w)+', dni: '+T.dw,'Chorobowe (L4): '+b(T.sick)+', dni: '+T.dsick,'Urlop: '+b(T.vac)+', dni: '+T.dvac,'Święta: '+b(T.hol)+', dni: '+T.dhol,'RAZEM ZALICZONE: '+b(T.all),'Pełny wymiar ('+T.wd+' dni pon–pt): '+b(T.norm),'Nadgodziny: +'+hLong(T.over)+', braki: '+(T.under?'−':'')+hLong(T.under),'SALDO GODZIN: '+sgL(T.saldo)].concat(T.o50?['Nadgodziny 50%: '+hLong(T.o50)]:[],T.o100?['Nadgodziny 100%: '+hLong(T.o100)]:[],T.night?['Godziny nocne: '+hLong(T.night)]:[]).join('\n')}
+
+if(typeof document!=='undefined'){
+const $=s=>document.querySelector(s);
+const now0=new Date();let vy=now0.getFullYear(),vm=now0.getMonth(),openDay=null,DL=null,dbRef=null,busy=false,again=false,tt=null;
+
+function persist(){S.upd=Date.now();try{localStorage.setItem('godziny',JSON.stringify(S))}catch(e){}push()}
+function save(){persist();render()}
+async function push(){if(!dbRef)return;if(busy){again=true;return}busy=true;try{await dbRef.set({json:JSON.stringify(S)})}catch(e){}busy=false;if(again){again=false;push()}}
+async function connect(){
+try{
+if(!window.claude||!claude.use)return;
+claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+const db=await claude.use('db'),u=await claude.use('user');if(!db||!u)return;
+const id=await u.id();if(!id)return;
+const ref=db.doc('data/users/'+id+'/state'),snap=await ref.get();dbRef=ref;
+if(snap.exists){const d=snap.data();const r=fix(JSON.parse(d&&d.json||'{}'));if((r.upd||0)>(S.upd||0)){S=r;try{localStorage.setItem('godziny',JSON.stringify(S))}catch(e){}render();return}}
+if(S.upd)push()}catch(e){}}
+
+function toast(msg,undo){$('#tmsg').textContent=msg;$('#tundo').hidden=!undo;$('#toast').hidden=false;clearTimeout(tt);$('#tundo').onclick=()=>{$('#toast').hidden=true;if(undo)undo()};tt=setTimeout(()=>{$('#toast').hidden=true},undo?7000:3500)}
+
+async function saveFile(name,data){
+if(window.AndroidBridge){try{const u=new TextEncoder().encode(data);let bin='';for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));AndroidBridge.saveFile(name,btoa(bin),name.endsWith('.pdf')?'application/pdf':'application/json')}catch(e){toast('Nie udało się zapisać pliku')}return}
+const blob=new Blob([data]);
+try{if(DL){await DL.save({filename:name,data:blob});toast('Zapisano: '+name);return}}catch(e){if(e&&e.code==='declined'){toast('Anulowano zapis');return}if(e&&e.code==='host_unavailable'){toast('Ta aplikacja nie zapisuje plików – otwórz w przeglądarce');return}}
+try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);toast('Pobieranie: '+name)}catch(e){toast('Nie udało się zapisać pliku')}}
+
+function tick(){
+const t=$('#timer');
+if(S.run){const s=Math.max(0,Math.floor((Date.now()-S.run.t)/1000));t.textContent=Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)}
+else t.textContent=hm(info(keyOf(new Date())).w)}
+function renderClock(){
+const r=S.run;$('#clock').classList.toggle('on',!!r);$('#go').textContent=r?'Kończę pracę':'Zaczynam pracę';$('#fix').hidden=!r;
+if(r){const st=new Date(r.t);$('#state').textContent='W pracy od '+hhmm(st)+(keyOf(st)!==keyOf(new Date())?' ('+st.getDate()+' '+MONG[st.getMonth()]+')':'')}
+else{const w=info(keyOf(new Date())).w;$('#state').textContent=w?'Dziś zapisane':'Nie jesteś w pracy'}
+tick()}
+
+function render(){
+renderClock();
+const{days,T}=month(vy,vm);
+$('#mname').textContent=MON[vm]+' '+vy;
+$('#big').textContent=hLong(T.all);
+$('#sub').textContent='zaliczone z '+hLong(T.norm)+' wymiaru';
+const d=$('#diff');d.className='diff '+(T.saldo>=0?'ok':'no');d.textContent='Saldo '+sgL(T.saldo);
+const mx=Math.max(T.all,T.norm,1),seg=(v,col)=>v?'<i style="width:'+(v/mx*100).toFixed(2)+'%;background:'+col+'"></i>':'';
+$('#bar').innerHTML=seg(T.w,'var(--em)')+seg(T.sick,'var(--sickt)')+seg(T.vac,'var(--vact)')+seg(T.hol,'var(--holt)')+'<b style="left:calc('+(T.norm/mx*100).toFixed(2)+'% - 1px)"></b>';
+const rw=(c,l,v,n,p)=>'<div class="rw" style="--c:'+c+'"><span class="op">'+p+'</span><span class="lb">'+l+'<small>'+dni(n)+'</small></span><strong>'+hLong(v)+'</strong></div>';
+$('#rows').innerHTML=rw('var(--em)','Przepracowane',T.w,T.dw,'')+rw('var(--sickt)','Chorobowe L4',T.sick,T.dsick,'+')+rw('var(--vact)','Urlop',T.vac,T.dvac,'+')+rw('var(--holt)','Święta',T.hol,T.dhol,'+')+'<div class="rw tot"><span class="op">=</span><span class="lb">Razem zaliczone</span><strong>'+hLong(T.all)+'</strong></div><div class="rw nrm"><span class="op"></span><span class="lb">Pełny wymiar<small>'+T.wd+' dni pon–pt × '+String(num(S.cfg.norm)).replace('.',',')+' h</small></span><strong>'+hLong(T.norm)+'</strong></div>'+
+'<div class="rw nrm sal"><span class="op"></span><span class="lb">Nadgodziny<small>'+dni(T.dover)+' na plus</small></span><strong class="pz">+'+hLong(T.over)+'</strong></div>'+
+'<div class="rw nrm"><span class="op"></span><span class="lb">Braki<small>'+dni(T.dunder)+' na minus</small></span><strong class="mz">'+(T.under?'−':'')+hLong(T.under)+'</strong></div>'+
+(T.o50||T.o100||T.night?'<div class="rw nrm sal"><span class="op"></span><span class="lb"><b>Dodatki</b></span><strong></strong></div>'+(T.o50?'<div class="rw nrm"><span class="op"></span><span class="lb">Nadgodziny z dodatkiem 50%</span><strong>'+hLong(T.o50)+'</strong></div>':'')+(T.o100?'<div class="rw nrm"><span class="op"></span><span class="lb">Nadgodziny z dodatkiem 100%</span><strong>'+hLong(T.o100)+'</strong></div>':'')+(T.night?'<div class="rw nrm"><span class="op"></span><span class="lb">Godziny w nocy<small>'+esc(S.cfg.ns)+'–'+esc(S.cfg.ne)+'</small></span><strong>'+hLong(T.night)+'</strong></div>':''):'')+
+(T.carry?'<div class="rw nrm"><span class="op"></span><span class="lb">Z poprzednich miesięcy</span><strong>'+sgL(T.carry)+'</strong></div>':'')+
+'<div class="rw tot sld '+(T.saldo>=0?'pos':'neg')+'"><span class="op"></span><span class="lb">Saldo godzin<small>'+(T.last?'na '+T.last.slice(8)+'.'+T.last.slice(5,7):'brak dni')+'</small></span><strong>'+sgL(T.saldo)+'</strong></div>';
+const off=(new Date(vy,vm,1).getDay()+6)%7,tk=keyOf(new Date()),rk=S.run?keyOf(new Date(S.run.t)):'';
+let h=['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(x=>'<div class="dh">'+x+'</div>').join('')+'<div></div>'.repeat(off);
+days.forEach(i=>{
+let cl='d',v='';
+if(i.t){cl+=' '+i.t;v=TYPES[i.t].s}
+if(i.w){if(!i.t)cl+=' w';v=v?v+' '+hm(i.w):hm(i.w)}
+if(i.wd===0||i.wd===6)cl+=' we';if(i.hn)cl+=' hn';if(i.k===tk)cl+=' td';if(i.k===rk){cl+=' run';if(!v)v='teraz'}
+h+='<button class="'+cl+'" data-k="'+i.k+'" aria-label="'+i.dt.getDate()+' '+MONG[vm]+'"><span class="n">'+i.dt.getDate()+(i.cnt&&i.bal?'<em class="'+(i.bal>0?'p':'m')+'">'+sgs(i.bal)+'</em>':'')+'</span><span class="v">'+esc(v)+'</span></button>'});
+$('#cal').innerHTML=h;
+if(openDay)daySheet(openDay)}
+
+function openSheet(html){$('#sheet').innerHTML=html;$('#sheet').hidden=false;$('#ov').hidden=false}
+function closeSheet(){$('#sheet').hidden=true;$('#ov').hidden=true;openDay=null}
+
+function dayMark(k){return S.days[k]||(S.days[k]={t:'work'})}
+function tidy(k){const mk=S.days[k];if(mk&&mk.t==='work'&&!mk.n&&!holidays(+k.slice(0,4))[k])delete S.days[k]}
+function why(i){
+const n=h1u(S.cfg.norm)+' h',dn=i.free?(i.wd===0?'Niedziela':'Święto'):'Sobota';
+if(!i.w)return'';
+if(i.free)return i.dw?dn+' z dniem wolnym w zamian: pierwsze '+n+' bez dodatku, reszta z dodatkiem 100%.':dn+' bez dnia wolnego w zamian: wszystkie godziny z dodatkiem 100%.';
+if(i.sat)return i.dw?'Sobota z dniem wolnym w zamian: pierwsze '+n+' bez dodatku, reszta to nadgodziny z dodatkiem 50% (w nocy 100%).':'Sobota bez dnia wolnego w zamian: pierwsze '+n+' z dodatkiem 100%, reszta to nadgodziny z dodatkiem 50% (w nocy 100%).';
+if(i.o50||i.o100)return'Ponad '+n+' pracy: nadwyżka w dzień ma dodatek 50%, w nocy 100%.';
+return''}
+function daySheet(k){
+openDay=k;const i=month(+k.slice(0,4),+k.slice(5,7)-1).days.find(d=>d.k===k),cur=i.mk?i.mk.t:(i.t||'work'),credit=cur==='sick'||cur==='vac'||cur==='hol';
+const defH=credit?(i.mk&&i.mk.h!=null?i.mk.h:S.cfg[cur]):'';
+const scroll=$('#sheet').hidden?0:$('#sheet').scrollTop;
+openSheet('<h2>'+DOW[i.wd].charAt(0).toUpperCase()+DOW[i.wd].slice(1)+', '+i.dt.getDate()+' '+MONG[i.dt.getMonth()]+' '+i.dt.getFullYear()+'</h2>'+
+(i.hn?'<p class="hnm">Święto ustawowe: '+esc(i.hn)+'</p>':'')+
+(i.w||i.cnt?'<div class="day">'+(i.w?'<div><span>Przepracowane</span><b>'+hLong(i.w)+'</b></div>':'')+(i.cnt?'<div><span>Bilans dnia</span><b class="'+(i.bal>0?'p':i.bal<0?'m':'')+'">'+sgL(i.bal)+'</b></div><div><span>Saldo po tym dniu</span><b class="'+(i.run>0?'p':i.run<0?'m':'')+'">'+sgL(i.run)+'</b></div>':'')+(i.o50?'<div><span>Nadgodziny z dodatkiem 50%</span><b>'+hLong(i.o50)+'</b></div>':'')+(i.o100?'<div><span>Nadgodziny z dodatkiem 100%</span><b>'+hLong(i.o100)+'</b></div>':'')+(i.night?'<div><span>Godziny w nocy</span><b>'+hLong(i.night)+'</b></div>':'')+(why(i)?'<p>'+why(i)+'</p>':'')+'</div>':'')+
+((i.sat||i.free)&&i.ss.length?'<label class="chk"><input id="ddw" type="checkbox"'+(i.dw?' checked':'')+'><span>Dostałem (albo dostanę) za ten dzień inny dzień wolny<small>Ten wolny dzień zaznacz potem w kalendarzu jako „Wolne”.</small></span></label>':'')+
+'<h3>Rodzaj dnia</h3><div class="seg">'+[['work','Praca'],['sick','L4'],['vac','Urlop'],['hol','Święto'],['off','Wolne']].map(([t,n])=>'<button class="'+t+'" data-t="'+t+'" aria-pressed="'+(cur===t)+'">'+n+'</button>').join('')+'</div>'+
+(credit?'<label class="f">Ile godzin zaliczyć za ten dzień<input id="dh" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="'+esc(defH)+'"></label>':'')+
+(cur==='off'&&i.wd>0&&i.wd<6?'<p class="note">Wolne w dzień roboczy odejmuje '+String(num(S.cfg.norm)).replace('.',',')+' h z salda – np. odbiór nadgodzin.</p>':'')+
+(cur==='hol'&&i.wd===6?'<p class="note">Święto w sobotę nie liczy się samo. Oznacz jako „Święto” dzień wolny, który dostałeś za nie od pracodawcy.</p>':'')+
+'<label class="f">Uwagi (pojawią się w PDF)<input id="dn" type="text" maxlength="80" value="'+esc(i.note)+'" placeholder="np. L4 nr ZUS, zamiana zmiany"></label>'+
+'<h3>Wpisy czasu pracy</h3>'+(i.ss.length?i.ss.map(x=>'<div class="ses"><input type="time" data-id="'+esc(x.id)+'" data-f="s" value="'+esc(x.s)+'" aria-label="Wejście"><span>–</span><input type="time" data-id="'+esc(x.id)+'" data-f="e" value="'+esc(x.e)+'" aria-label="Wyjście"><span class="dur">'+hm(dur(x))+'</span><button class="x" data-del="'+esc(x.id)+'">Usuń</button></div>').join(''):'<p class="empty">Brak wpisów w tym dniu.</p>')+
+'<div class="btns"><button id="add" class="ghost">Dodaj wpis</button><button id="done" class="primary">Gotowe</button></div>');
+$('#sheet').scrollTop=scroll;
+$('#sheet').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t,mk=dayMark(k);mk.t=t;delete mk.h;tidy(k);save()});
+const dh=$('#dh');if(dh)dh.onchange=()=>{const mk=dayMark(k);if(mk.t==='work')mk.t=cur;mk.h=Math.min(24,Math.max(0,num(dh.value)));save()};
+$('#dn').onchange=e=>{const mk=dayMark(k);if(!S.days[k].t||(S.days[k].t==='work'&&i.t))mk.t=i.t||'work';mk.n=e.target.value.trim();if(!mk.n)delete mk.n;tidy(k);save()};
+$('#sheet').querySelectorAll('input[type=time]').forEach(inp=>inp.onchange=()=>{const x=S.ses.find(s=>s.id===inp.dataset.id);if(x&&/^\d\d:\d\d$/.test(inp.value)){x[inp.dataset.f]=inp.value;save()}});
+$('#sheet').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const x=S.ses.find(s=>s.id===b.dataset.del);if(!x)return;S.ses=S.ses.filter(s=>s!==x);save();toast('Usunięto wpis '+x.s+'–'+x.e,()=>{S.ses.push(x);save()})});
+$('#add').onclick=()=>{const last=i.ss[i.ss.length-1],st=last?last.e:'07:00',en=hm((toMin(st)+Math.round(num(S.cfg.norm)*60))%1440).padStart(5,'0');S.ses.push({id:uid(),d:k,s:st,e:en});save()};
+const ddw=$('#ddw');if(ddw)ddw.onchange=()=>{const mk=S.days[k]||(S.days[k]={t:i.t||'work'});if(ddw.checked)mk.dw=true;else delete mk.dw;tidy(k);save()};
+$('#done').onclick=closeSheet}
+function howSheet(){
+const n=h1u(S.cfg.norm)+' h',nr=esc(S.cfg.ns)+'–'+esc(S.cfg.ne);
+openSheet('<h2>Jak to liczy?</h2><div class="rules">'+
+'<h3>Saldo godzin</h3><ul><li>Od poniedziałku do piątku norma to <b>'+n+'</b> dziennie.</li><li>Zrobisz więcej – idzie na <b>plus</b>. Zrobisz mniej – idzie na <b>minus</b>.</li><li>Sobota i niedziela w pracy – każda godzina na plus.</li><li>L4, urlop i święto liczą się jak '+n+' pracy.</li><li>Cały dzień wolny za nadgodziny zaznacz jako <b>„Wolne”</b> – zabiera '+n+' z salda.</li></ul>'+
+'<h3>Dodatki za nadgodziny</h3><ul><li><b>Poniedziałek–piątek:</b> co ponad '+n+' ma dodatek 50%. W nocy – 100%.</li><li><b>Sobota bez dnia wolnego w zamian:</b> pierwsze '+n+' z dodatkiem 100%, dalej dodatek 50% (w nocy 100%).</li><li><b>Sobota z dniem wolnym w zamian:</b> pierwsze '+n+' bez dodatku, dalej dodatek 50% (w nocy 100%).</li><li><b>Niedziela i święto bez dnia wolnego w zamian:</b> wszystko z dodatkiem 100%.</li><li><b>Niedziela i święto z dniem wolnym w zamian:</b> pierwsze '+n+' bez dodatku, dalej dodatek 100%.</li><li><b>Noc ('+nr+'):</b> każda godzina w nocy ma jeszcze osobny dodatek nocny.</li></ul>'+
+'<p>Dzień wolny w zamian zaznaczasz w danym dniu (sobota, niedziela, święto): „Dostałem za ten dzień inny dzień wolny”.</p><p>To Twoje wyliczenie do porównania. Ostatecznie liczy pracodawca według regulaminu.</p></div><div class="btns"><button id="hdone" class="primary full">Rozumiem</button></div>');
+$('#hdone').onclick=closeSheet}
+
+const PDFOPT=[['ses','Godziny wejścia i wyjścia'],['abs','Osobne kolumny: L4, urlop, święto'],['bal','Bilans każdego dnia (+/−)'],['saldo','Saldo narastające dzień po dniu'],['notes','Uwagi (święta, numer L4 itp.)'],['sum','Podsumowanie: skład godzin'],['eq','Rozpisane działanie: praca + L4 + urlop + święta = razem'],['norm','Pełny wymiar i różnica'],['over','Nadgodziny, braki i saldo'],['ot','Nadgodziny 50% / 100% i godziny nocne (tylko gdy wystąpią)'],['sign','Miejsce na podpisy']];
+function settingsSheet(){
+const c=S.cfg;
+openSheet('<h2>Ustawienia</h2>'+
+'<label class="f">Imię i nazwisko (do PDF)<input id="sn" type="text" maxlength="60" value="'+esc(c.name)+'"></label>'+
+'<label class="f">Godzin pracy dziennie (etat)<input id="snorm" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="'+esc(c.norm)+'"></label>'+
+'<h3>Ile godzin zaliczać za dzień</h3>'+
+'<label class="f">Chorobowe (L4)<input id="ssick" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="'+esc(c.sick)+'"></label>'+
+'<label class="f">Urlop<input id="svac" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="'+esc(c.vac)+'"></label>'+
+'<label class="f">Święto<input id="shol" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="'+esc(c.hol)+'"></label>'+
+'<label class="chk"><input id="sauto" type="checkbox"'+(c.auto?' checked':'')+'><span>Automatycznie zaliczaj święta ustawowe, które wypadają od poniedziałku do piątku</span></label>'+
+'<h3>Saldo godzin</h3><label class="f">Licz saldo od dnia (puste = każdy miesiąc osobno)<input id="sfrom" type="date" value="'+esc(c.from)+'"></label>'+
+'<h3>Pora nocna</h3><p class="note">8 godzin między 21:00 a 7:00 – sprawdź w regulaminie pracy.</p><div class="btns" style="margin-top:8px"><label class="f" style="margin:0">Od<input id="sns" type="time" value="'+esc(c.ns)+'"></label><label class="f" style="margin:0">Do<input id="sne" type="time" value="'+esc(c.ne)+'"></label></div>'+
+'<h3>Co ma być w PDF</h3>'+PDFOPT.map(([k,n])=>'<label class="chk"><input type="checkbox" data-pdf="'+k+'"'+(c.pdf[k]?' checked':'')+'><span>'+n+'</span></label>').join('')+
+'<h3>Kopia danych</h3><p class="note">Zrób kopię przed przejściem na wersję APK – potem wczytasz ją w aplikacji.</p>'+
+'<div class="btns"><button id="exp" class="ghost">Zapisz kopię</button><button id="imp" class="ghost">Wczytaj kopię</button><input id="impf" type="file" accept=".json,application/json" hidden><button id="sdone" class="primary full">Gotowe</button></div>');
+const bind=(id,f)=>{$(id).onchange=e=>{f(e.target);persist();render()}};
+bind('#sn',t=>{c.name=t.value.trim()});
+['norm','sick','vac','hol'].forEach(f=>bind('#s'+f,t=>{c[f]=Math.min(24,Math.max(0,num(t.value)))}));
+bind('#sauto',t=>{c.auto=t.checked});
+bind('#sns',t=>{if(/^\d\d:\d\d$/.test(t.value))c.ns=t.value});
+bind('#sne',t=>{if(/^\d\d:\d\d$/.test(t.value))c.ne=t.value});
+bind('#sfrom',t=>{c.from=/^\d{4}-\d\d-\d\d$/.test(t.value)?t.value:''});
+$('#sheet').querySelectorAll('[data-pdf]').forEach(x=>x.onchange=()=>{c.pdf[x.dataset.pdf]=x.checked;persist()});
+$('#exp').onclick=()=>{const n=new Date();saveFile('godziny-kopia-'+keyOf(n)+'.json',JSON.stringify(S,null,1))};
+$('#imp').onclick=()=>$('#impf').click();
+$('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.ses))throw 0;const prev=S;S=fix(o);save();closeSheet();toast('Wczytano kopię: '+S.ses.length+' wpisów',()=>{S=prev;save()})}catch(err){toast('To nie jest plik kopii z tej aplikacji')}};
+$('#sdone').onclick=closeSheet}
+
+function fixSheet(){
+const st=new Date(S.run.t),v=keyOf(st)+'T'+hhmm(st);
+openSheet('<h2>Popraw start</h2><p class="note">Ustaw, o której naprawdę zacząłeś pracę.</p><label class="f">Początek pracy<input id="fst" type="datetime-local" value="'+v+'"></label><div class="btns"><button id="fcan" class="ghost">Anuluj licznik</button><button id="fok" class="primary">Zapisz</button></div>');
+$('#fok').onclick=()=>{const t=new Date($('#fst').value).getTime();if(isFinite(t)&&t<=Date.now()){S.run.t=t;save();closeSheet()}else toast('Podaj godzinę z przeszłości')};
+$('#fcan').onclick=()=>{const r=S.run;S.run=null;save();closeSheet();toast('Licznik anulowany',()=>{S.run=r;save()})}}
+
+$('#go').onclick=()=>{
+if(!S.run){S.run={t:Date.now()};save();toast('Zaczynasz o '+hhmm(new Date()))}
+else{const st=new Date(S.run.t),en=new Date(),prev=S.run,x={id:uid(),d:keyOf(st),s:hhmm(st),e:hhmm(en)};
+if(en-st>=86400000){toast('Licznik działał ponad dobę – popraw start');fixSheet();return}
+S.ses.push(x);S.run=null;save();toast('Zapisano '+x.s+'–'+x.e+' ('+hLong(dur(x))+')',()=>{S.ses=S.ses.filter(s=>s!==x);S.run=prev;save()})}};
+$('#fix').onclick=fixSheet;
+$('#set').onclick=settingsSheet;
+$('#how').onclick=howSheet;
+$('#prev').onclick=()=>{vm--;if(vm<0){vm=11;vy--}render()};
+$('#next').onclick=()=>{vm++;if(vm>11){vm=0;vy++}render()};
+$('#cal').onclick=e=>{const b=e.target.closest('[data-k]');if(b)daySheet(b.dataset.k)};
+$('#ov').onclick=closeSheet;
+window.__back=()=>{if(!$('#sheet').hidden){closeSheet();return true}return false};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+$('#pdf').onclick=()=>{try{saveFile('godziny-'+vy+'-'+pad(vm+1)+'.pdf',makePdf(vy,vm))}catch(e){toast('Błąd tworzenia PDF')}};
+$('#copy').onclick=async()=>{const t=summaryText(vy,vm);try{await navigator.clipboard.writeText(t);toast('Skopiowano podsumowanie')}catch(e){openSheet('<h2>Podsumowanie</h2><p class="note">Zaznacz i skopiuj:</p><textarea style="width:100%;min-height:220px;font:15px/1.5 system-ui;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)">'+esc(t)+'</textarea><div class="btns"><button id="cdone" class="primary full">Gotowe</button></div>');$('#cdone').onclick=closeSheet}};
+setInterval(()=>{if(S.run)tick()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+window.addEventListener('storage',e=>{if(e.key==='godziny'){S=load();render()}});
+render();
+connect()}
+}
+</script>
+</body>
+</html>
